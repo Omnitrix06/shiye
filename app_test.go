@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestURL(t *testing.T) {
@@ -81,16 +82,39 @@ func newTestJob(t *testing.T, z bool) *Job {
 	_, stop := context.WithCancel(context.Background())
 	return &Job{Report: Report{Status: "running", Label: "export.zip", Dir: t.TempDir(), Zip: z, Count: 3}, stop: stop}
 }
+
+const testPayload = "0123456789abcdef"
+
+func testAssets(t *testing.T) []Asset {
+	t.Helper()
+	before := client.Transport
+	t.Cleanup(func() { client.Transport = before })
+	client.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
+		w := httptest.NewRecorder()
+		switch r.URL.Path {
+		case "/photo.png", "/clip.mp4":
+			http.ServeContent(w, r, r.URL.Path, time.Time{}, strings.NewReader(testPayload))
+		default:
+			http.NotFound(w, r)
+		}
+		return w.Result(), nil
+	})
+	return []Asset{
+		{Name: "图片.png", Kind: "image", Link: "https://example.org/photo.png"},
+		{Name: "clip.mp4", Kind: "video", Link: "https://example.org/clip.mp4"},
+		{Name: "missing.doc", Kind: "doc", Link: "https://example.org/missing.doc"},
+	}
+}
 func TestFiles(t *testing.T) {
-	a := examples().Items[0]
-	assets := []Asset{a, {Name: "missing.doc", sample: "no-such-file"}, a}
+	files := testAssets(t)
+	assets := []Asset{files[0], files[2], files[0]}
 	for _, pack := range []bool{true, false} {
 		j := newTestJob(t, pack)
 		j.run(context.Background(), assets, []int{0, 1, 2})
 		if j.Saved != 2 || len(j.Errors) != 1 || j.Status != "done" {
 			t.Fatalf("%+v", j.Report)
 		}
-		expected, _ := web.ReadFile("web/sample/coast.png")
+		expected := []byte(testPayload)
 		seen := map[string]bool{}
 		if pack {
 			z, e := zip.OpenReader(filepath.Join(j.Dir, j.Label))
@@ -120,17 +144,18 @@ func TestFiles(t *testing.T) {
 				seen[v.Name()] = true
 			}
 		}
-		if len(seen) != 2 || !seen["海岸公路.png"] || !seen["海岸公路 (2).png"] {
+		if len(seen) != 2 || !seen["图片.png"] || !seen["图片 (2).png"] {
 			t.Fatal(seen)
 		}
 	}
 }
 func TestCancel(t *testing.T) {
+	assets := testAssets(t)
 	ctx, stop := context.WithCancel(context.Background())
 	stop()
 	for _, pack := range []bool{true, false} {
 		j := newTestJob(t, pack)
-		j.run(ctx, examples().Items, []int{0, 1})
+		j.run(ctx, assets, []int{0, 1})
 		entries, _ := os.ReadDir(j.Dir)
 		if len(entries) != 0 || j.Status != "cancelled" {
 			t.Error(entries, j.Status)
@@ -138,7 +163,9 @@ func TestCancel(t *testing.T) {
 	}
 }
 func TestAPI(t *testing.T) {
-	scans = []*Scan{examples()}
+	before := scans
+	t.Cleanup(func() { scans = before })
+	scans = []*Scan{{ID: "test", Items: testAssets(t)}}
 	h := handler("127.0.0.1:1234")
 	for _, q := range []struct {
 		origin, header, route, body string
@@ -146,8 +173,9 @@ func TestAPI(t *testing.T) {
 	}{
 		{"https://example.com", "1", "init", "{}", 403}, {"", "", "init", "{}", 403},
 		{"", "1", "init", "{}", 200}, {"", "1", "download", `{"scan":"invalid","items":[0]}`, 400},
-		{"", "1", "download", `{"scan":"demo","items":[-1]}`, 400},
-		{"", "1", "download", `{"scan":"demo","items":[0,0]}`, 400},
+		{"", "1", "download", `{"scan":"test","items":[-1]}`, 400},
+		{"", "1", "download", `{"scan":"test","items":[0,0]}`, 400},
+		{"", "1", "download", `{"scan":"demo","items":[0]}`, 400},
 	} {
 		r := httptest.NewRequest("POST", "http://127.0.0.1:1234/api/"+q.route, strings.NewReader(q.body))
 		r.Header.Set("Origin", q.origin)
@@ -157,18 +185,44 @@ func TestAPI(t *testing.T) {
 		if w.Code != q.code {
 			t.Error(w.Code, q)
 		}
-		if q.code == 200 && !json.Valid(w.Body.Bytes()) {
-			t.Error("invalid init")
+		if q.code == 200 {
+			var state map[string]string
+			if json.Unmarshal(w.Body.Bytes(), &state) != nil || len(state) != 1 || state["folder"] != output {
+				t.Error("init must only include the output folder", w.Body.String())
+			}
 		}
 	}
-	for i, want := range map[string]int{"1": 206, "0": 206, "7": 415, "9999": 404} {
-		req := httptest.NewRequest("GET", "http://127.0.0.1:1234/view/demo/"+i, nil)
+	for i, want := range map[string]int{"test/1": 206, "test/0": 206, "test/2": 415, "test/9999": 404, "demo/0": 404} {
+		req := httptest.NewRequest("GET", "http://127.0.0.1:1234/view/"+i, nil)
 		req.Header.Set("Range", "bytes=2-11")
 		w := httptest.NewRecorder()
 		h.ServeHTTP(w, req)
 		if w.Code != want || want == 206 && w.Body.Len() != 10 {
 			t.Error(w.Code, i, w.Body.Len())
 		}
+	}
+}
+
+func TestScanHistory(t *testing.T) {
+	before := scans
+	t.Cleanup(func() { scans = before })
+	scans = nil
+	mockResponse(t, "text/html", `<img src="photo.png">`)
+	h := handler("127.0.0.1:1234")
+	var ids []string
+	for range 17 {
+		req := httptest.NewRequest("POST", "http://127.0.0.1:1234/api/scan", strings.NewReader(`{"url":"https://example.org/"}`))
+		req.Header.Set("X-Shiye", "1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		var s Scan
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &s) != nil || len(s.Items) != 1 || s.ID == "" {
+			t.Fatal("invalid scan", w.Body.String())
+		}
+		ids = append(ids, s.ID)
+	}
+	if len(scans) != 15 || findScan(ids[0]) != nil || findScan(ids[1]) != nil || scans[0].ID != ids[2] || scans[14].ID != ids[16] {
+		t.Fatal("scan history must retain only the most recent 15 pages")
 	}
 }
 

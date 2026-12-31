@@ -33,7 +33,7 @@ $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 & $csc /nologo /optimize+ /codepage:65001 /target:winexe /platform:x64 "/out:$bin\ShiyeBrowser.exe" "/reference:$bin\Microsoft.Web.WebView2.Core.dll" "/reference:$bin\Microsoft.Web.WebView2.WinForms.dll" /reference:System.Web.Extensions.dll /resource:browser\collect.js,collect.js /resource:browser\transfer.js,transfer.js browser\Browser.cs
 if ($LASTEXITCODE -ne 0) { throw 'Browser helper build failed' }
 if (!$SkipIcon) {
-    $toolArgs = @('simply','--icon','design/icon.png','--manifest','gui','--arch','amd64','--product-version','1.1.0','--file-version','1.1.0','--product-name','Shiye','--file-description','Shiye Web Resource Downloader')
+    $toolArgs = @('simply','--icon','design/icon.png','--manifest','gui','--arch','amd64','--product-version','1.1.1','--file-version','1.1.1','--product-name','Shiye','--file-description','Shiye Web Resource Downloader')
     if (Get-Command go-winres -ErrorAction SilentlyContinue) { go-winres @toolArgs }
     else { go run github.com/tc-hib/go-winres@v0.3.3 @toolArgs }
     if ($LASTEXITCODE -ne 0) { throw 'Icon build failed. Use -SkipIcon to omit Explorer metadata.' }

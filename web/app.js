@@ -62,7 +62,7 @@ function format(a){
   const ext=a.name.match(/\.([a-z0-9]{1,7})$/i);
   return ext?ext[1].toUpperCase():kinds[a.kind][0];
 }
-let demo,current,task,visible=[],limit=60,previewIndex=0,toastTimer,historyTimer;
+let current={items:[]},task,visible=[],limit=60,previewIndex=0,toastTimer,historyTimer;
 const types=new Set(),chosen=new Set(),pending=new Set();
 let pack=prefs.get('pack')==='true';
 const address=$('#address'),results=$('#results'),all=$('#all'),search=$('#search'),viewer=$('#viewer');
@@ -105,6 +105,9 @@ function syncSelection(){
   all.checked=!!visible.length&&chosen.size===visible.length;
   all.indeterminate=!!chosen.size&&!all.checked;
   all.disabled=!visible.length;
+  $('#batch').disabled=!chosen.size;
+  $('#menuButton').disabled=!visible.length;
+  if(!visible.length)menu(false);
   $('#batch span').textContent=(pack?'打包下载':'下载所选')+' ('+chosen.size+')';
   $('#batch').title=pack?'将选中资源打包为一个 ZIP':'下载选中的原文件';
 }
@@ -162,7 +165,7 @@ function card(i){
   el.innerHTML='<label class="pick"><input type="checkbox" aria-label="选择 '+n+'"></label>'+
     '<button class="thumb '+k+'" aria-label="预览 '+n+'">'+art(k)+
     (img>=0?'<img alt="" loading="lazy" decoding="async" src="'+source(img)+'">':'')+
-    (media?'<span class="play">'+icon('play')+'</span>'+(a.info?'<span class="time">'+escapeHTML(a.info)+'</span>':''):'')+
+    (media?'<span class="play">'+icon('play')+'</span>':'')+
     '</button><div class="tileBody"><div class="tileInfo"><button class="filename" title="'+n+'"><span>'+n+'</span></button>'+
     '<div class="meta"><span class="ext">'+escapeHTML(format(a))+'</span>'+(detail!==format(a)?'<i></i><span class="single sub">'+escapeHTML(detail)+'</span>':'')+
     '</div></div><button class="icon download" title="下载 '+n+'" aria-label="下载 '+n+'">'+icon('download')+'</button></div>';
@@ -203,7 +206,6 @@ $('#filters').onclick=e=>{
 };
 function resetFilters(){types.clear();search.value='';render()}
 function render(){
-  if(!current)return;
   const q=search.value.trim().toLowerCase();
   visible=[];
   const counts={all:current.items.length};
@@ -219,32 +221,39 @@ function render(){
   });
   $('#count').textContent=visible.length;
   $('#count').title='共 '+current.items.length+' 项';
-  $('#demoTag').hidden=current.id!=='demo';
   results.replaceChildren();limit=0;more();syncSelection();
   const empty=$('#empty'),has=current.items.length>0;
+  search.disabled=!has;
   empty.hidden=visible.length>0;
   if(!visible.length){
+    const b=$('#empty button');
+    b.hidden=!current.id;
+    empty.classList.toggle('idle',!current.id);
+    if(!current.id){
+      $('#empty h3').textContent='暂无资源';
+      $('#empty p').textContent='解析网页或提取当前页后，资源会显示在这里。';
+      return;
+    }
     $('#empty h3').textContent=has?'没有符合条件的资源':'该页面没有找到可下载的资源';
     $('#empty p').textContent=has?'试试其他类型或搜索词。':current.browser?'请在浏览窗口中加载目标内容后重新提取。':'需要登录或动态加载时，请尝试“打开浏览器”。';
-    const b=$('#empty button');
     b.textContent=has?'清除筛选':'查看使用帮助';
     b.onclick=has?resetFilters:()=>$('#manual').showModal();
   }
 }
 function more(){
-  if(!current)return;
   for(const i of visible.slice(limit,limit+60))results.append(card(i));
   limit+=60;$('#more').hidden=limit>=visible.length;
   $('#more').textContent='加载更多（剩余 '+Math.max(0,visible.length-limit)+' 项）';
 }
 $('#more').onclick=more;
 search.oninput=render;
-function useScan(s){
+function useScan(s={items:[]}){
   if($('#preview').open)$('#preview').close();
   current=s;chosen.clear();search.value='';
+  if(!s.id)types.clear();
   $('#viewCaptured').hidden=!seenScan||s.browser;
-  $('#note').hidden=s.id==='demo'||(s.browser&&!s.note);
-  $('#note').textContent=(s.browser?'浏览器提取 · ':'')+s.title+' · '+s.items.length+' 项'+(s.note?'　'+s.note:'');
+  $('#note').hidden=!s.id||(s.browser&&!s.note);
+  $('#note').textContent=s.id?(s.browser?'浏览器提取 · ':'')+s.title+' · '+s.items.length+' 项'+(s.note?'　'+s.note:''):'';
   $('#note').title=s.page||'';
   render();
 }
@@ -280,7 +289,7 @@ $('#scan').onsubmit=async e=>{
     useScan(s);
     if(s.items.length)toast('已找到 '+s.items.length+' 项资源');
   }catch(e){
-    if(e.name!=='AbortError')warn(e.message+(current?.id==='demo'?'。下方仍为示例资源。':'。下方仍为上次解析的资源。'));
+    if(e.name!=='AbortError')warn(e.message+(current.items.length?'。下方仍为上次提取的资源。':''));
   }finally{
     $('#browse').disabled=false;
     $('main').inert=false;
@@ -311,7 +320,7 @@ function clearWindow(){
   clearTimeout(browserPoll);
   watchVersion++;
   seenScan='';windowState('');
-  if(current?.browser){useScan(demo);resetFilters()}
+  if(current.browser)useScan();
   if(!wasReady)warn('登录窗口未能启动。请检查 Microsoft Edge WebView2 运行时是否已安装。');
   else toast('临时浏览会话已结束');
   wasReady=false;
@@ -338,7 +347,7 @@ async function watchWindow(){
       toast('浏览器已提取 '+state.result.items.length+' 项资源');
     }else if(!state.scanId){
       seenScan='';$('#viewCaptured').hidden=true;
-      if(current?.browser)useScan(demo);
+      if(current.browser)useScan();
     }
   }catch(e){$('#browserTip').textContent=e.message}
   if(token===browserToken&&version===watchVersion)browserPoll=setTimeout(watchWindow,1100);
@@ -395,11 +404,7 @@ $('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(current.items[previewIndex].url);toast('已复制链接')}catch{toast('请选中地址手动复制',null,null,'alert')}
 };
 $('#save').onclick=()=>{$('#preview').close();download([previewIndex],false)};
-$('#help').onclick=$('#demoTag').onclick=()=>$('#manual').showModal();
-$('#showDemo').onclick=()=>{
-  if(!demo){toast('请重新启动拾页',null,null,'alert');return}
-  task?.abort();$('#manual').close();address.value='';updateAddress();warn('');types.clear();useScan(demo);
-};
+$('#help').onclick=()=>$('#manual').showModal();
 $$('dialog').forEach(d=>{
   d.querySelector('.close').onclick=()=>d.close();
   d.addEventListener('click',e=>{
@@ -481,9 +486,10 @@ async function poll(){
   }catch(e){toast(e.message,null,null,'alert')}
 }
 async function init(){
+  render();
   try{
-    const info=await api('init');demo=info.demo;
-    $('#folder').textContent=info.folder;useScan(demo);poll();
+    const info=await api('init');
+    $('#folder').textContent=info.folder;poll();
     if(browserToken){windowState(browserToken);wasReady=true;watchWindow()}
     setInterval(()=>{api('ping').catch(e=>warn(e.message))},40000);
   }catch(e){warn(e.message)}

@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-//go:embed web
+//go:embed web/index.html web/app.js web/style.css web/cloud.svg web/coast.png web/licenses.txt
 var web embed.FS
 
 var mu sync.Mutex
@@ -33,34 +33,6 @@ var previewSlots = make(chan struct{}, 8)
 
 func randomID() string { var b [16]byte; rand.Read(b[:]); return hex.EncodeToString(b[:]) }
 
-func examples() *Scan {
-	s := &Scan{ID: "demo", Title: "示例资源"}
-	for _, row := range [][4]string{
-		{"coast.png", "海岸公路.png", "image", "790 × 492"},
-		{"day.mp4", "海岛日记.mp4", "video", "00:12"},
-		{"summer.jpg", "夏日山居.jpg", "image", "790 × 492"},
-		{"surf.mp3", "海浪轻响.mp3", "audio", "00:06"},
-		{"moon.webp", "星月湖畔.webp", "image", "790 × 492"},
-		{"guide.txt", "海边旅行清单.txt", "doc", ""},
-		{"landscape.zip", "风景壁纸合集.zip", "archive", ""},
-		{"digits.ttf", "PixelDigits.ttf", "font", ""},
-		{"sea.css", "海岸配色.css", "code", ""},
-		{"sunset.png", "橘色日落.png", "image", "790 × 492"},
-		{"sky.json", "天空色卡.json", "other", ""},
-		{"sun.csv", "日照记录示例.csv", "doc", ""},
-	} {
-		st, e := fs.Stat(web, "web/sample/"+row[0])
-		if e != nil {
-			panic(e)
-		}
-		a := Asset{sample: row[0], Name: row[1], Kind: row[2], Size: st.Size(), Info: row[3]}
-		if a.Kind == "video" {
-			a.Poster = 10
-		}
-		s.Items = append(s.Items, a)
-	}
-	return s
-}
 func findScan(id string) *Scan {
 	mu.Lock()
 	defer mu.Unlock()
@@ -107,7 +79,7 @@ func api(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.URL.Path {
 	case "/api/init":
-		send(w, map[string]any{"demo": findScan("demo"), "folder": output}, nil)
+		send(w, map[string]string{"folder": output}, nil)
 	case "/api/ping":
 		send(w, true, nil)
 	case "/api/scan":
@@ -121,10 +93,11 @@ func api(w http.ResponseWriter, r *http.Request) {
 		s, e := scanPage(r.Context(), in.URL, in.Styles)
 		if e == nil {
 			mu.Lock()
-			if len(scans) >= 16 {
-				scans = append(scans[:1], scans[2:]...)
-			}
 			scans = append(scans, s)
+			if len(scans) > 15 {
+				scans[0] = nil
+				scans = scans[1:]
+			}
 			mu.Unlock()
 		}
 		send(w, s, e)
@@ -245,7 +218,6 @@ func main() {
 		}
 		output = p
 	}
-	scans = []*Scan{examples()}
 	ln, e := net.Listen("tcp4", fmt.Sprintf("127.0.0.1:%d", *port))
 	if e != nil && *port == 17832 {
 		ln, e = net.Listen("tcp4", "127.0.0.1:0")

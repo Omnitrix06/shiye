@@ -3,7 +3,6 @@ package main
 import (
 	"archive/zip"
 	"bufio"
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -68,14 +67,7 @@ func (a Asset) open(ctx context.Context, br string) (*http.Response, error) {
 	if a.window != nil {
 		return a.openFromWindow(ctx, br)
 	}
-	if a.sample == "" {
-		return fetch(ctx, a.Link, a.ref, br)
-	}
-	f, e := web.Open("web/sample/" + a.sample)
-	if e != nil {
-		return nil, e
-	}
-	return &http.Response{Body: f, ContentLength: a.Size, StatusCode: 200, Header: http.Header{"Content-Type": []string{mime.TypeByExtension(filepath.Ext(a.sample))}}}, nil
+	return fetch(ctx, a.Link, a.ref, br)
 }
 
 func uniqueName(name string, n int) string {
@@ -334,7 +326,7 @@ func startJob(s *Scan, ids []int, pack bool) (Report, error) {
 	if active >= 3 {
 		return Report{}, errors.New("已有 3 个任务在运行，请稍后再试")
 	}
-	label := "拾页示例"
+	label := "拾页下载"
 	if u, e := url.Parse(s.Page); e == nil && u.Hostname() != "" {
 		label = fileName(u.Hostname(), 1)
 	}
@@ -370,11 +362,6 @@ func startJob(s *Scan, ids []int, pack bool) (Report, error) {
 func preview(w http.ResponseWriter, r *http.Request, a Asset) {
 	if a.Kind != "image" && a.Kind != "video" && a.Kind != "audio" {
 		http.Error(w, "unsupported", 415)
-		return
-	}
-	if a.sample != "" {
-		b, _ := web.ReadFile("web/sample/" + a.sample)
-		http.ServeContent(w, r, a.sample, time.Time{}, bytes.NewReader(b))
 		return
 	}
 	ctx, stop := context.WithTimeout(r.Context(), 5*time.Minute)

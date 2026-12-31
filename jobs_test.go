@@ -21,7 +21,7 @@ func TestPartialBatchRetry(t *testing.T) {
 	prevOutput, prevScans, prevJobs, prevTransport := output, scans, jobs, client.Transport
 	defer func() { output, scans, jobs, client.Transport = prevOutput, prevScans, prevJobs, prevTransport }()
 	output = t.TempDir()
-	scans = []*Scan{examples()}
+	scans = nil
 	jobs = nil
 	var tries atomic.Int32
 	client.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {

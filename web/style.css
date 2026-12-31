@@ -68,8 +68,6 @@ nav em{margin:0 -11px 0 -5px}
 .toolbar{margin:26px 0 18px;gap:12px}
 #count{font:600 14px/24px "Segoe UI",sans-serif;letter-spacing:0;color:var(--blue);background:#e4eeff;min-width:29px;text-align:center;padding:0 8px;border-radius:7px}
 .dark #count{background:var(--soft)}
-#demoTag{font-size:12px;line-height:22px;border:1px solid var(--line);border-radius:6px;padding:0 8px;color:var(--muted);margin-left:-3px}
-#demoTag:hover{color:var(--blue)}
 .tools{gap:14px;margin-left:auto}
 .search,.layout{border:1px solid var(--line);background:var(--card);height:39px;border-radius:9px;gap:8px;box-shadow:0 1px 3px #1b477405}
 .search{padding:0 11px;color:var(--muted);width:186px}
@@ -103,7 +101,6 @@ main[aria-busy=true]{opacity:.55;cursor:progress}
 .thumb>img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0;z-index:0;background:#e7eefa}
 .thumb .play{position:absolute;display:grid;place-items:center;left:50%;top:50%;width:42px;height:42px;border-radius:50%;background:#17243e61;backdrop-filter:blur(6px);color:white;transform:translate(-50%,-50%);border:1.5px solid #ffffffeb;transition:scale .2s}
 .thumb .play svg{height:21px;width:21px;fill:currentColor;transform:translateX(1px)}
-.thumb .time{position:absolute;bottom:9px;right:10px;color:white;border-radius:5px;padding:2px 6px;background:#101d38ac;font:500 12px/16px "Segoe UI",sans-serif}
 .thumb.audio .play{background:white;color:#8b5aed;box-shadow:0 2px 9px #613eb83d}
 .tileBody{display:flex;align-items:center;padding:13px 13px 14px 15px;gap:6px;justify-content:space-between;min-width:0}
 .tileInfo{min-width:0;flex:1}
@@ -126,7 +123,7 @@ main[aria-busy=true]{opacity:.55;cursor:progress}
 .list .pick{position:static;padding:12px 17px}
 .list .pick input{border:1.5px solid #b7c5d7;box-shadow:none}
 .list .thumb{width:90px;border-radius:7px;flex:none}
-.list .time,.list .art:before,.list .art:after{display:none}
+.list .art:before,.list .art:after{display:none}
 .list .play{width:25px;height:25px}
 .list .play svg{width:13px}
 .list .tileBody{flex:1;padding:0 0 0 18px}
@@ -138,7 +135,10 @@ main[aria-busy=true]{opacity:.55;cursor:progress}
 #more{display:flex;margin:22px auto}
 #empty{text-align:center;padding:48px 16px;color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:14px}
 #empty>svg{margin:0 auto 12px;width:30px;height:30px}
-#empty h3{color:var(--ink);margin-bottom:6px}
+#empty h3{color:var(--ink);margin-bottom:6px;font-size:16px}
+#empty p{font-size:14px;line-height:1.65}
+#empty.idle>svg{display:none}
+#empty.idle:before{content:"";display:block;width:60px;height:48px;margin:0 auto 15px;background:url('/cloud.svg') center/contain no-repeat;image-rendering:pixelated}
 #empty button{margin-top:15px;color:var(--blue)}
 footer{gap:7px;justify-content:center;padding:32px 0;color:var(--muted);font-size:13px}
 footer svg.i{width:16px}
@@ -167,7 +167,7 @@ body:has(dialog[open]){overflow:hidden}
 #manual h3{margin-top:16px;font-size:15px}
 #manual p{line-height:1.8;color:var(--copy);font-size:14px}
 #manual .limit{font-size:13px;color:var(--muted);margin:15px 0}
-.licenses{display:inline-block;margin-left:18px;color:var(--muted);font-size:12px}
+.licenses{display:inline-block;color:var(--muted);font-size:12px}
 .setting{margin:10px 0 2px;font-size:13px;color:var(--copy)}
 .location{background:var(--bg);margin:0;overflow-wrap:anywhere}
 .jobHead,.jobMeta{justify-content:space-between;gap:10px}
@@ -225,7 +225,7 @@ h2{font-size:18px;gap:7px}.tools{gap:10px}.layout{position:absolute;top:0;right:
 .selectAll{font-size:13px;gap:5px}.search{padding:0 8px;gap:5px;height:36px}.group button.primary{padding:0 9px;gap:5px;font-size:13px;height:36px}#menuButton{padding:0 7px}
 .tile{border-radius:11px}.tileBody{padding:9px 7px 10px 10px;gap:2px}.tile .pick{padding:9px}
 .filename{font-size:13px}.meta{font-size:11.5px;gap:5px;margin-top:1px}.meta i{width:2px;height:2px}
-.tile .download{width:28px}.tile .download svg{width:17px}.thumb .play{width:34px;height:34px}.thumb .play svg{width:16px}.thumb .time{font-size:10px;padding:0 4px;right:6px;bottom:6px}
+.tile .download{width:28px}.tile .download svg{width:17px}.thumb .play{width:34px;height:34px}.thumb .play svg{width:16px}
 .list .thumb{width:72px}.list .tileBody{padding-left:10px}.list .tile{padding-right:7px}
 .dialogHead,.dialogFoot,.detail,.location{padding:12px 15px}.dialogFoot .minor{padding:0 7px}.dialogFoot .primary{padding:0 12px}
 }

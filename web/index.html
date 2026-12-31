@@ -43,7 +43,6 @@
   <div id="note" hidden></div>
   <section class="toolbar" aria-label="资源操作">
     <h2>资源列表<span id="count">0</span></h2>
-    <button id="demoTag" title="当前为内置示例，输入网址可解析真实网页">示例</button>
     <div class="tools">
       <label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="搜索资源" aria-label="搜索资源名称或地址" autocomplete="off"></label>
       <div class="layout">
@@ -60,7 +59,7 @@
     </div>
   </section>
   <div id="results"></div>
-  <div id="empty" hidden><i data-i="search"></i><h3></h3><p></p><button class="minor"></button></div>
+  <div id="empty" role="status" hidden><i data-i="search"></i><h3></h3><p></p><button class="minor"></button></div>
   <button class="minor" id="more" hidden>加载更多</button>
   <footer><i data-i="shield"></i>仅下载你有权保存的资源</footer>
 </main>
@@ -88,7 +87,6 @@
     <h3>为什么有些资源找不到？</h3><p>普通解析不执行网页脚本。登录浏览器可以提取当前主页面已加载的资源链接，部分站点限制嵌入式登录、跨域访问或下载。不能读取受保护的播放器内容，流媒体清单只保存清单文件。</p>
     <h3>文件保存在哪里？</h3><p>程序把文件保存在本机，可从下载记录打开目录。同名文件自动编号。关闭页面后，未完成的任务会继续，空闲 5 分钟左右后程序自动退出。</p>
     <p class="limit">支持 HTTP / HTTPS 公网地址，端口限 80、443、8080 和 8443。每页最多 1500 项，单文件上限 4 GB。请确认文件来源可信后再打开。</p>
-    <button id="showDemo" class="minor"><i data-i="grid"></i>查看示例资源</button>
     <a class="licenses" href="/licenses.txt" target="_blank" rel="noopener">第三方许可</a>
   </article>
 </dialog>

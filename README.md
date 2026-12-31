@@ -4,7 +4,7 @@
 
 **[下载 Windows 免安装版](https://github.com/Omnitrix06/shiye/releases/latest/download/shiye-windows-amd64.zip)** · [所有版本](https://github.com/Omnitrix06/shiye/releases) · [使用说明](使用说明.md)
 
-![拾页主界面，展示内置示例和分类筛选](界面预览.png)
+![拾页主界面，等待解析网页](界面预览.png)
 
 ## 使用
 
@@ -17,7 +17,7 @@
 
 ### 登录浏览器
 
-浏览窗口使用 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)，与日常浏览器使用不同的临时配置。第一次使用需要在网站内自行登录。启动时展示的 12 项是示例，点击 **提取当前页** 后窗口会最小化，拾页自动显示当前页资源。
+浏览窗口使用 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)，与日常浏览器使用不同的临时配置。第一次使用需要在网站内自行登录。点击 **提取当前页** 后窗口会最小化，拾页自动显示当前页资源。
 
 下载期间请保留原页面，允许最小化。点击 **回到浏览器** 可以继续翻页并重新提取。点击 **结束会话** 或关闭浏览窗口会使本次提取结果失效，下次需要重新登录。
 
@@ -40,4 +40,4 @@
 
 如果只需要普通解析，可以直接使用 `go run .`。全新克隆后，未构建浏览器组件时登录功能不可用。详见[构建说明](使用说明.md#源码构建)。自动测试覆盖资源分类、去重、编码、媒体预览、失败重试、ZIP、取消任务、同源判断与会话失效。
 
-[第三方许可](web/licenses.txt) · [插画与示例素材说明](design/素材说明.md)
+[第三方许可](web/licenses.txt) · [页头插画说明](design/素材说明.md)

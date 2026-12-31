@@ -22,16 +22,15 @@ import (
 )
 
 type Asset struct {
-	Name        string `json:"name"`
-	Kind        string `json:"kind"`
-	Link        string `json:"url"`
-	Size        int64  `json:"size,omitempty"`
-	Poster      int    `json:"poster,omitempty"` // one-based
-	Info        string `json:"info,omitempty"`
-	ref, sample string
-	window      *loginWindow
-	epoch       int
-	sameSite    bool
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+	Link     string `json:"url"`
+	Size     int64  `json:"size,omitempty"`
+	Poster   int    `json:"poster,omitempty"` // one-based
+	ref      string
+	window   *loginWindow
+	epoch    int
+	sameSite bool
 }
 type Scan struct {
 	ID      string  `json:"id"`
