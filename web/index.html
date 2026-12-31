@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>拾页 · 网页资源下载器</title>
+<link rel="icon" type="image/svg+xml" href="/cloud.svg">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><img src="/cloud.svg" alt="" width="43" height="36"><b>拾页</b></div>
+  <nav>
+    <button id="history" title="下载记录" aria-label="下载记录"><i data-i="history"></i><span>下载记录</span><b id="live" hidden></b></button>
+    <button id="help" title="使用帮助" aria-label="使用帮助"><i data-i="help"></i><span>使用帮助</span></button>
+    <em></em>
+    <button class="icon" id="theme" title="切换深色模式" aria-label="切换深色模式"><i data-i="moon"></i></button>
+  </nav>
+</div></header>
+<section class="hero">
+  <h1><b class="spark"></b>网页资源下载器<b class="spark"></b></h1>
+  <p>轻松提取网页中的图片、视频、音频等资源</p>
+  <form id="scan" novalidate>
+    <i data-i="link"></i>
+    <input id="address" type="url" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="输入或粘贴网页链接，支持 HTTP / HTTPS" aria-label="网页链接" required maxlength="8192">
+    <button type="button" class="icon" id="paste" aria-label="粘贴链接" title="粘贴链接"><i data-i="clipboard"></i></button>
+    <button type="submit" id="scanButton" class="primary"><i data-i="scan"></i>解析网页</button>
+  </form>
+</section>
+<main class="wrap">
+  <div id="warning" role="alert" hidden></div>
+  <section class="types" aria-label="按资源类型筛选">
+    <strong>资源类型</strong><div id="filters"></div>
+  </section>
+  <div id="note" hidden></div>
+  <section class="toolbar" aria-label="资源操作">
+    <h2>资源列表<span id="count">0</span></h2>
+    <button id="demoTag" title="当前为内置示例，输入网址可解析真实网页">示例</button>
+    <div class="tools">
+      <label class="search"><i data-i="search"></i><input id="search" type="search" placeholder="搜索资源" aria-label="搜索资源名称或地址" autocomplete="off"></label>
+      <div class="layout">
+        <button class="icon" id="grid" title="网格视图" aria-label="网格视图"><i data-i="grid"></i></button>
+        <button class="icon" id="list" title="列表视图" aria-label="列表视图"><i data-i="list"></i></button>
+      </div>
+      <em></em>
+      <label class="selectAll"><input type="checkbox" id="all">全选</label>
+      <div class="group">
+        <button id="batch" class="primary"><i data-i="download"></i><span>下载所选 (0)</span></button>
+        <button id="menuButton" aria-label="下载方式" title="下载方式" class="primary" aria-expanded="false"><i data-i="down"></i></button>
+        <div id="mode" hidden><button data-pack="0"><i data-i="folder"></i>保存原文件<i data-i="check"></i></button><button data-pack="1"><i data-i="archive"></i>打包为 ZIP<i data-i="check"></i></button></div>
+      </div>
+    </div>
+  </section>
+  <div id="results"></div>
+  <div id="empty" hidden><i data-i="search"></i><h3></h3><p></p><button class="minor"></button></div>
+  <button class="minor" id="more" hidden>加载更多</button>
+  <footer><i data-i="shield"></i>仅下载你有权保存的资源</footer>
+</main>
+
+<dialog id="preview" aria-label="资源详情">
+  <div class="dialogHead"><h2>资源预览</h2><button class="icon close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <div id="viewer"></div>
+  <div class="detail"><h3></h3><p></p><div class="linkRow"><span></span><button id="copy" title="复制资源链接" class="icon" aria-label="复制资源链接"><i data-i="copy"></i></button></div></div>
+  <div class="dialogFoot"><button class="minor" id="prev" aria-label="上一项"><i data-i="left"></i></button><span id="position"></span><button class="minor" id="next" aria-label="下一项"><i data-i="right"></i></button><button class="primary" id="save"><i data-i="download"></i>下载文件</button></div>
+</dialog>
+<dialog id="records" aria-labelledby="recordsTitle">
+  <div class="dialogHead"><h2 id="recordsTitle">下载记录</h2><button class="icon close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <div class="location"><span id="folder"></span><button class="minor openFolder"><i data-i="folder"></i>打开目录</button></div>
+  <div id="historyList"></div>
+  <p class="memo">仅显示本次运行的最近 50 个任务</p>
+</dialog>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <div class="dialogHead"><h2 id="manualTitle">使用帮助</h2><button class="icon close" aria-label="关闭"><i data-i="x"></i></button></div>
+  <article>
+    <h3>解析网页</h3><p>粘贴公开网页的网址，点击“解析网页”或按回车键。程序读取网页源码，提取直接引用的资源，并合并相同地址。</p>
+    <label class="setting"><input type="checkbox" id="styles" checked>读取外部样式表中的背景图和字体（最多 8 个样式表）</label>
+    <h3>选择与下载</h3><p>资源类型可以多选。点击缩略图可查看详情，点击下载图标可单独保存。全选包含筛选后的全部结果，切换筛选会取消对隐藏文件的选择。用下载按钮旁的箭头切换原文件或 ZIP。</p>
+    <h3>为什么有些资源找不到？</h3><p>程序不运行网页脚本，也不读取登录信息。动态加载、需要权限、加密或分段传输的媒体可能无法获取。流媒体清单只保存清单文件。部分站点会限制预览或下载。</p>
+    <h3>文件保存在哪里？</h3><p>程序把文件保存在本机，可从下载记录打开目录。同名文件自动编号。关闭页面后，未完成的任务会继续，空闲 5 分钟左右后程序自动退出。</p>
+    <p class="limit">支持 HTTP / HTTPS 公网地址，端口限 80、443、8080 和 8443。每页最多 1500 项，单文件上限 4 GB。请确认文件来源可信后再打开。</p>
+    <button id="showDemo" class="minor"><i data-i="grid"></i>查看示例资源</button>
+    <a class="licenses" href="/licenses.txt" target="_blank" rel="noopener">第三方许可</a>
+  </article>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

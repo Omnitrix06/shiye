@@ -1,0 +1,17 @@
+# Binary releases and machine-specific output
+*.exe
+*.syso
+*.part
+*.test
+*.log
+*.out
+/dist/
+/.dev/
+/test-download/
+/拾页下载/
+.env*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+__pycache__/
