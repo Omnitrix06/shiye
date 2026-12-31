@@ -64,6 +64,9 @@ func examples() *Scan {
 func findScan(id string) *Scan {
 	mu.Lock()
 	defer mu.Unlock()
+	if activeWindow != nil && activeWindow.latest != nil && activeWindow.latest.ID == id {
+		return activeWindow.latest
+	}
 	for _, s := range scans {
 		if s.ID == id {
 			return s
@@ -90,12 +93,16 @@ func send(w http.ResponseWriter, data any, e error) {
 
 func api(w http.ResponseWriter, r *http.Request) {
 	var in struct {
-		URL, Scan, ID string
-		Items         []int
-		Zip, Styles   bool
+		URL, Scan, ID, Token string
+		Items                []int
+		Zip, Styles          bool
 	}
 	if e := json.NewDecoder(http.MaxBytesReader(w, r.Body, 65536)).Decode(&in); e != nil {
 		send(w, nil, errors.New("请求无效"))
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, "/api/browser/") {
+		browserAPI(w, r, in.Token, in.URL, in.Scan)
 		return
 	}
 	switch r.URL.Path {
@@ -127,12 +134,19 @@ func api(w http.ResponseWriter, r *http.Request) {
 			send(w, nil, errors.New("解析结果已过期，请重新解析"))
 			return
 		}
+		if s.Browser && (len(s.Items) == 0 || s.Items[0].window.owner != in.Token) {
+			send(w, nil, errors.New("请从启动该浏览器的拾页标签页下载"))
+			return
+		}
 		j, e := startJob(s, in.Items, in.Zip)
 		send(w, j, e)
 	case "/api/history":
 		mu.Lock()
 		list := make([]Report, 0, len(jobs))
 		for _, j := range jobs {
+			if j.owner != "" && j.owner != in.Token {
+				continue
+			}
 			list = append(list, j.Report)
 		}
 		mu.Unlock()
@@ -253,7 +267,7 @@ func main() {
 					continue
 				}
 				mu.Lock()
-				idle := true
+				idle := activeWindow == nil
 				for _, j := range jobs {
 					if j.Status == "running" {
 						idle = false

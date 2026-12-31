@@ -38,7 +38,8 @@ type Report struct {
 }
 type Job struct {
 	Report
-	stop context.CancelFunc
+	stop  context.CancelFunc
+	owner string
 }
 
 func completeName(name, mt string) string {
@@ -64,6 +65,9 @@ func completeName(name, mt string) string {
 }
 
 func (a Asset) open(ctx context.Context, br string) (*http.Response, error) {
+	if a.window != nil {
+		return a.openFromWindow(ctx, br)
+	}
 	if a.sample == "" {
 		return fetch(ctx, a.Link, a.ref, br)
 	}
@@ -346,6 +350,9 @@ func startJob(s *Scan, ids []int, pack bool) (Report, error) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &Job{Report: Report{ID: id, Label: label, Dir: dir, When: time.Now().UnixMilli(), Status: "running", Count: len(ids), ScanID: s.ID, Zip: pack, Errors: []Problem{}}, stop: cancel}
+	if s.Browser {
+		j.owner = s.Items[0].window.owner
+	}
 	jobs = append([]*Job{j}, jobs...)
 	if len(jobs) > 50 {
 		for i := len(jobs) - 1; i >= 0; i-- {
@@ -398,7 +405,9 @@ func preview(w http.ResponseWriter, r *http.Request, a Asset) {
 	}
 	w.Header().Set("Content-Type", mt)
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
-	w.Header().Set("Cache-Control", "private, max-age=300")
+	if a.window == nil {
+		w.Header().Set("Cache-Control", "private, max-age=300")
+	}
 	for _, h := range []string{"Content-Length", "Content-Range", "Accept-Ranges"} {
 		if v := resp.Header.Get(h); v != "" {
 			w.Header().Set(h, v)

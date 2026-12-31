@@ -231,3 +231,26 @@ h2{font-size:18px;gap:7px}.tools{gap:10px}.layout{position:absolute;top:0;right:
 }
 @media(max-width:380px){#filters button{flex-direction:column;height:46px;gap:2px}.group button#batch svg{display:none}.hero h1{font-size:25px}.hero p{font-size:11px}.tileBody{padding-left:7px}.meta{font-size:11px}.tile .download{width:21px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#scan{gap:9px}
+#browse{height:100%;padding:0 16px;background:var(--soft);color:var(--blue);border-radius:10px;font-size:15px;font-weight:600}
+#browse:hover:not(:disabled){background:#dbeaff;color:#1458d2}
+#browserBar{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin-top:20px;padding:15px 22px;box-shadow:var(--shadow)}
+#browserBar>svg{width:24px;height:24px;color:var(--blue)}
+#browserTitle{font-size:15px}
+#browserTip{font-size:13px;color:var(--copy);margin-top:3px}
+.windowActions{display:flex;align-items:center;gap:10px;margin-left:auto}
+#viewCaptured{color:var(--blue)}
+#browserBar:not([hidden])+.types{margin-top:14px}
+@media(max-width:1199px){
+#scan{gap:6px}#browse{font-size:14px;padding:0 11px;gap:5px}#scanButton{padding:0 11px;min-width:102px;gap:6px;font-size:14px}
+}
+@media(max-width:1000px){
+#scan{padding-left:12px}#scanButton svg,#browse svg{display:none}#scanButton{min-width:76px}#browse{padding:0 9px}
+}
+@media(max-width:700px){
+#browserBar{flex-wrap:wrap;gap:9px;padding:12px 14px}#browserBar>svg{display:none}.windowActions{margin:0}
+}
+@media(max-width:540px){
+#browse,#scanButton{font-size:13px;padding:0 8px;min-width:0;border-radius:7px}#scan{gap:4px}.hero p{letter-spacing:-.3px}
+}
+@media(max-width:370px){#scan>svg{display:none}.hero p{font-size:10px}}

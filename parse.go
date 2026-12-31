@@ -29,14 +29,18 @@ type Asset struct {
 	Poster      int    `json:"poster,omitempty"` // one-based
 	Info        string `json:"info,omitempty"`
 	ref, sample string
+	window      *loginWindow
+	epoch       int
+	sameSite    bool
 }
 type Scan struct {
-	ID    string  `json:"id"`
-	Page  string  `json:"page"`
-	Title string  `json:"title"`
-	Items []Asset `json:"items"`
-	Note  string  `json:"note,omitempty"`
-	seen  map[string]int
+	ID      string  `json:"id"`
+	Page    string  `json:"page"`
+	Title   string  `json:"title"`
+	Items   []Asset `json:"items"`
+	Note    string  `json:"note,omitempty"`
+	Browser bool    `json:"browser,omitempty"`
+	seen    map[string]int
 }
 
 var formats = map[string]string{}

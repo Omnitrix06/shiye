@@ -2,6 +2,7 @@
 const $ = s => document.querySelector(s);
 const $$ = s => Array.from(document.querySelectorAll(s));
 const paths = {
+  window:'M4 3h16q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V5q0-2 2-2ZM2 9h20M6 6h.2M9 6h.2M12 6h.2',
   history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.7 2.5Q12 12.5 12 14M12 17h.01',
   moon:'M21 13.5A9.5 9.5 0 0 1 10.5 3 9.6 9.6 0 1 0 21 13.5Z',
@@ -37,7 +38,10 @@ const prefs={
   get(key){try{return localStorage.getItem('shiye.'+key)}catch{return null}},
   set(key,val){try{localStorage.setItem('shiye.'+key,val)}catch{}}
 };
+let browserToken='',browserPoll,seenScan='',wasReady=false,watchVersion=0;
+try{browserToken=sessionStorage.getItem('shiye.window')||''}catch{}
 async function api(path,body={},signal){
+  if(browserToken)body={...body,token:browserToken};
   let res;
   try {
     res=await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-Shiye':'1'},body:JSON.stringify(body),signal});
@@ -221,7 +225,7 @@ function render(){
   empty.hidden=visible.length>0;
   if(!visible.length){
     $('#empty h3').textContent=has?'没有符合条件的资源':'该页面没有找到可下载的资源';
-    $('#empty p').textContent=has?'试试其他类型或搜索词。':'动态加载或需要登录的内容可能无法解析。';
+    $('#empty p').textContent=has?'试试其他类型或搜索词。':current.browser?'请在浏览窗口中加载目标内容后重新提取。':'需要登录或动态加载时，请尝试“打开浏览器”。';
     const b=$('#empty button');
     b.textContent=has?'清除筛选':'查看使用帮助';
     b.onclick=has?resetFilters:()=>$('#manual').showModal();
@@ -238,8 +242,9 @@ search.oninput=render;
 function useScan(s){
   if($('#preview').open)$('#preview').close();
   current=s;chosen.clear();search.value='';
-  $('#note').hidden=s.id==='demo';
-  $('#note').textContent=s.title+' · '+s.items.length+' 项'+(s.note?'　'+s.note:'');
+  $('#viewCaptured').hidden=!seenScan||s.browser;
+  $('#note').hidden=s.id==='demo'||(s.browser&&!s.note);
+  $('#note').textContent=(s.browser?'浏览器提取 · ':'')+s.title+' · '+s.items.length+' 项'+(s.note?'　'+s.note:'');
   $('#note').title=s.page||'';
   render();
 }
@@ -251,7 +256,7 @@ function updateAddress(){
 }
 address.oninput=()=>{warn('');updateAddress()};
 function adjustPlaceholder(){
-  address.placeholder=address.offsetWidth<298?'输入或粘贴网页链接':'输入或粘贴网页链接，支持 HTTP / HTTPS';
+  address.placeholder=address.offsetWidth<144?'输入网址':address.offsetWidth<298?'输入或粘贴网页链接':'输入或粘贴网页链接，支持 HTTP / HTTPS';
 }
 new ResizeObserver(adjustPlaceholder).observe(address);
 $('#paste').onclick=async()=>{
@@ -266,6 +271,7 @@ $('#scan').onsubmit=async e=>{
   if(!url){warn('请先输入网页链接');address.focus();return}
   const btn=$('#scanButton');
   task=new AbortController();
+  $('#browse').disabled=true;
   $('main').inert=true;
   $('main').setAttribute('aria-busy','true');
   warn('');btn.innerHTML=icon('spin')+'取消解析';address.readOnly=true;$('#paste').disabled=true;
@@ -276,6 +282,7 @@ $('#scan').onsubmit=async e=>{
   }catch(e){
     if(e.name!=='AbortError')warn(e.message+(current?.id==='demo'?'。下方仍为示例资源。':'。下方仍为上次解析的资源。'));
   }finally{
+    $('#browse').disabled=false;
     $('main').inert=false;
     $('main').removeAttribute('aria-busy');
     task=null;btn.innerHTML=icon('scan')+'解析网页';address.readOnly=false;$('#paste').disabled=false;
@@ -291,6 +298,78 @@ function clearViewer(){
   }
   viewer.replaceChildren();
 }
+
+function windowState(token){
+  browserToken=token;
+  try{if(token)sessionStorage.setItem('shiye.window',token);else sessionStorage.removeItem('shiye.window')}catch{}
+  $('#browse span').textContent=token?'回到浏览器':'打开浏览器';
+  $('#browserBar').hidden=!token;
+  $('#browserTitle').textContent='临时浏览窗口';
+  $('#browserTip').textContent='正在启动浏览器…';
+}
+function clearWindow(){
+  clearTimeout(browserPoll);
+  watchVersion++;
+  seenScan='';windowState('');
+  if(current?.browser){useScan(demo);resetFilters()}
+  if(!wasReady)warn('登录窗口未能启动。请检查 Microsoft Edge WebView2 运行时是否已安装。');
+  else toast('临时浏览会话已结束');
+  wasReady=false;
+  poll();
+}
+async function watchWindow(){
+  const version=++watchVersion;
+  clearTimeout(browserPoll);
+  const token=browserToken;
+  if(!token)return;
+  try{
+    const state=await api('browser/status',{scan:seenScan});
+    if(token!==browserToken||version!==watchVersion)return;
+    if(state.closed){clearWindow();return}
+    wasReady=wasReady||state.ready;
+    if(state.ready){
+      const source=state.result||(current?.browser?current:null);
+      $('#browserTitle').textContent=state.scanId?(source?'浏览器提取 · '+source.title+' · '+source.items.length+' 项':'已从浏览器提取'):'临时浏览窗口已打开';
+      $('#browserTip').textContent=state.notice||(state.scanId?'下载完成前请保留当前网页。跳转或关闭浏览器将使登录资源失效。':'在新窗口中登录并打开目标页，点击右上角的“提取当前页”。');
+    }
+    if(state.result&&!task){
+      seenScan=state.scanId;
+      warn('');useScan(state.result);
+      toast('浏览器已提取 '+state.result.items.length+' 项资源');
+    }else if(!state.scanId){
+      seenScan='';$('#viewCaptured').hidden=true;
+      if(current?.browser)useScan(demo);
+    }
+  }catch(e){$('#browserTip').textContent=e.message}
+  if(token===browserToken&&version===watchVersion)browserPoll=setTimeout(watchWindow,1100);
+}
+async function openWindow(){
+  if($('#browse').disabled)return;
+  $('#browse').disabled=true;
+  warn('');
+  try{
+    if(browserToken){
+      const state=await api('browser/focus');
+      if(state.closed)clearWindow();
+      return;
+    }
+    const launched=await api('browser/open',{url:address.value.trim()});
+    windowState(launched.token);
+    watchWindow();
+  }catch(e){warn(e.message)}
+  finally{$('#browse').disabled=!!task}
+}
+$('#browse').onclick=openWindow;
+$('#viewCaptured').onclick=()=>{seenScan='';watchWindow()};
+$('#closeWindow').onclick=async()=>{
+  try{
+    const jobs=await api('history');
+    if(jobs.some(j=>j.status==='running'&&j.scan===seenScan)&&!confirm('还有文件正在下载。现在结束会话会中断下载，仍要结束吗？'))return;
+    await api('browser/close');
+    $('#browserTip').textContent='正在关闭临时浏览窗口…';
+  }catch(e){warn(e.message)}
+};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden && browserToken)watchWindow()});
 function showPreview(i){
   previewIndex=i;
   const a=current.items[i],p=$('#preview'),k=a.kind;
@@ -405,6 +484,7 @@ async function init(){
   try{
     const info=await api('init');demo=info.demo;
     $('#folder').textContent=info.folder;useScan(demo);poll();
+    if(browserToken){windowState(browserToken);wasReady=true;watchWindow()}
     setInterval(()=>{api('ping').catch(e=>warn(e.message))},40000);
   }catch(e){warn(e.message)}
 }

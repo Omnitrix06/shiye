@@ -21,16 +21,22 @@
 </div></header>
 <section class="hero">
   <h1><b class="spark"></b>网页资源下载器<b class="spark"></b></h1>
-  <p>轻松提取网页中的图片、视频、音频等资源</p>
+  <p>公开网页可直接解析，需要登录时请打开浏览器</p>
   <form id="scan" novalidate>
     <i data-i="link"></i>
     <input id="address" type="url" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="输入或粘贴网页链接，支持 HTTP / HTTPS" aria-label="网页链接" required maxlength="8192">
     <button type="button" class="icon" id="paste" aria-label="粘贴链接" title="粘贴链接"><i data-i="clipboard"></i></button>
+    <button type="button" id="browse" title="在独立浏览窗口中登录，再点击提取当前页"><i data-i="window"></i><span>打开浏览器</span></button>
     <button type="submit" id="scanButton" class="primary"><i data-i="scan"></i>解析网页</button>
   </form>
 </section>
 <main class="wrap">
   <div id="warning" role="alert" hidden></div>
+  <section id="browserBar" hidden>
+    <i data-i="window"></i>
+    <div><strong id="browserTitle">临时浏览窗口</strong><p id="browserTip" role="status"></p></div>
+    <div class="windowActions"><button class="minor" id="viewCaptured" hidden>查看提取结果</button><button class="minor" id="closeWindow">结束会话</button></div>
+  </section>
   <section class="types" aria-label="按资源类型筛选">
     <strong>资源类型</strong><div id="filters"></div>
   </section>
@@ -76,8 +82,10 @@
   <article>
     <h3>解析网页</h3><p>粘贴公开网页的网址，点击“解析网页”或按回车键。程序读取网页源码，提取直接引用的资源，并合并相同地址。</p>
     <label class="setting"><input type="checkbox" id="styles" checked>读取外部样式表中的背景图和字体（最多 8 个样式表）</label>
+    <h3>登录后提取</h3><p>输入网站地址，点“打开浏览器”，在新窗口核对域名并登录。打开目标页，滚动加载需要的内容，点右上角“提取当前页”。返回拾页选择文件，下载结束前请保持目标页打开。点击“结束会话”或关闭浏览窗口后登录状态失效。</p>
+    <p>临时窗口与日常浏览器分开。拾页不读取密码或导出 Cookie。同源资源由当前页面发起下载，其他域名的资源只尝试公开访问。仅在可信网站登录。</p>
     <h3>选择与下载</h3><p>资源类型可以多选。点击缩略图可查看详情，点击下载图标可单独保存。全选包含筛选后的全部结果，切换筛选会取消对隐藏文件的选择。用下载按钮旁的箭头切换原文件或 ZIP。</p>
-    <h3>为什么有些资源找不到？</h3><p>程序不运行网页脚本，也不读取登录信息。动态加载、需要权限、加密或分段传输的媒体可能无法获取。流媒体清单只保存清单文件。部分站点会限制预览或下载。</p>
+    <h3>为什么有些资源找不到？</h3><p>普通解析不执行网页脚本。登录浏览器可以提取当前主页面已加载的资源链接，部分站点限制嵌入式登录、跨域访问或下载。不能读取受保护的播放器内容，流媒体清单只保存清单文件。</p>
     <h3>文件保存在哪里？</h3><p>程序把文件保存在本机，可从下载记录打开目录。同名文件自动编号。关闭页面后，未完成的任务会继续，空闲 5 分钟左右后程序自动退出。</p>
     <p class="limit">支持 HTTP / HTTPS 公网地址，端口限 80、443、8080 和 8443。每页最多 1500 项，单文件上限 4 GB。请确认文件来源可信后再打开。</p>
     <button id="showDemo" class="minor"><i data-i="grid"></i>查看示例资源</button>
